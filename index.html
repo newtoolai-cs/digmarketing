@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TikTok Shop</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+:root { --f:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif; }
+
+html, body {
+  width:100%; height:100%;
+  overflow:hidden;
+  font-family:var(--f);
+  /* fill the safe area */
+  background:#000;
+}
+
+/* ── full-screen slider ── */
+#slider {
+  display:flex;
+  width:400%;
+  height:100%;
+  will-change:transform;
+  transition:transform .42s cubic-bezier(.4,0,.2,1);
+}
+
+.slide {
+  width:25%;
+  height:100%;
+  flex-shrink:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden; /* NO scroll */
+}
+
+/* ── dot nav ── */
+#dots {
+  position:fixed;
+  top:env(safe-area-inset-top, 14px);
+  top:calc(env(safe-area-inset-top, 0px) + 14px);
+  left:50%; transform:translateX(-50%);
+  display:flex; gap:7px; z-index:300;
+}
+.dot-nav {
+  width:8px; height:8px; border-radius:50%;
+  border:none; padding:0; cursor:pointer;
+  background:rgba(0,0,0,.2);
+  transition:width .25s, border-radius .25s, background .25s;
+}
+.dot-nav.active { width:20px; border-radius:4px; }
+
+/* ── card layout: fill slide exactly ── */
+.card {
+  width:100%; height:100%;
+  display:flex; flex-direction:column;
+}
+
+.hero {
+  /* adaptive: clamp between 180px and 38vh */
+  flex:0 0 clamp(170px, 38vh, 240px);
+  overflow:hidden; position:relative;
+}
+.hero svg { width:100%; height:100%; display:block; }
+
+.body {
+  flex:1 1 0;
+  min-height:0;
+  padding:clamp(12px,2.5vh,22px) 22px clamp(6px,1.5vh,14px);
+  display:flex; flex-direction:column;
+  overflow:hidden;
+}
+
+.tag {
+  display:inline-block;
+  font-size:11px; font-weight:700; border-radius:7px; padding:4px 11px;
+  letter-spacing:.06em; text-transform:uppercase; margin-bottom:clamp(8px,1.5vh,14px);
+  flex-shrink:0;
+}
+h1 {
+  font-size:clamp(18px,4.2vw,24px); font-weight:800; line-height:1.18;
+  letter-spacing:-.025em; margin-bottom:clamp(6px,1.2vh,10px);
+  flex-shrink:0;
+}
+.sub {
+  font-size:clamp(12px,3.2vw,13.5px); font-weight:400; line-height:1.55;
+  margin-bottom:clamp(8px,1.5vh,14px);
+  flex-shrink:0;
+}
+.section-head {
+  font-size:clamp(12.5px,3.4vw,14px); font-weight:800;
+  margin-bottom:clamp(6px,1.2vh,10px); letter-spacing:-.01em;
+  flex-shrink:0;
+}
+.list {
+  display:flex; flex-direction:column;
+  gap:clamp(4px,1vh,8px);
+  flex:1 1 0; min-height:0; justify-content:flex-start;
+  margin-bottom:clamp(6px,1.2vh,10px);
+}
+.row {
+  display:flex; align-items:center; gap:10px;
+  font-size:clamp(12px,3.2vw,13.5px); font-weight:500;
+  padding:clamp(8px,1.6vh,12px) 13px; border-radius:12px;
+  flex-shrink:0;
+}
+.check-dot {
+  width:24px; height:24px; min-width:24px; border-radius:8px;
+  display:flex; align-items:center; justify-content:center;
+}
+.check-dot svg { width:12px; height:12px; fill:none; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round; }
+.fine {
+  font-size:clamp(10px,2.6vw,11.5px); line-height:1.5;
+  flex-shrink:0;
+}
+
+.foot {
+  flex-shrink:0;
+  padding:10px 22px;
+  padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 14px);
+}
+.btn {
+  width:100%; height:clamp(48px,7.5vh,58px);
+  border:none; cursor:pointer; border-radius:16px;
+  font-family:var(--f); font-size:clamp(15px,4vw,17px); font-weight:800;
+  letter-spacing:-.01em; color:#fff;
+  transition:transform .12s;
+}
+.btn:active { transform:scale(.96); }
+.btn.pop { animation:pop .28s ease; }
+@keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(.93)} 100%{transform:scale(1)} }
+
+/* confetti canvas */
+#cc { position:fixed; inset:0; pointer-events:none; z-index:999; }
+
+/* ── theme colours ── */
+.s1 .hero  { background:linear-gradient(160deg,#ece8ff,#f5f0ff); }
+.s1 .body  { background:#faf8ff; }
+.s1 .foot  { background:#faf8ff; }
+.s1 .tag   { background:#ede8ff; color:#6d3bdb; }
+.s1 h1     { color:#1a0e36; }
+.s1 .sub   { color:#7a6899; }
+.s1 .section-head { color:#6d3bdb; }
+.s1 .row   { background:#f3eeff; color:#2a1a50; }
+.s1 .check-dot { background:#7c4ddb; }
+.s1 .check-dot svg { stroke:#fff; }
+.s1 .fine  { color:#b0a0cc; }
+.s1 .btn   { background:linear-gradient(135deg,#7c4ddb,#5b2db5); box-shadow:0 6px 22px rgba(124,77,219,.4); }
+.s1 .slide { background:#faf8ff; }
+#dots.t1 .dot-nav        { background:rgba(124,77,219,.22); }
+#dots.t1 .dot-nav.active { background:#7c4ddb; }
+
+.s2 .hero  { background:linear-gradient(160deg,#fff0e8,#ffe8dc); }
+.s2 .body  { background:#fffaf7; }
+.s2 .foot  { background:#fffaf7; }
+.s2 .tag   { background:#ffe4d4; color:#c0390c; }
+.s2 h1     { color:#1e0a00; }
+.s2 .sub   { color:#8a5a46; }
+.s2 .section-head { color:#d04010; }
+.s2 .row   { color:#2e1200; padding:10px 0; border-radius:0; border-bottom:1px solid #f5dfd0; }
+.s2 .row:last-child { border-bottom:none; }
+.s2 .check-dot { background:#d04010; border-radius:50%; width:22px; height:22px; }
+.s2 .check-dot svg { stroke:#fff; }
+.s2 .fine  { color:#c0907a; }
+.s2 .btn   { background:linear-gradient(135deg,#e84c1c,#c43a0e); box-shadow:0 6px 20px rgba(232,76,28,.36); }
+.s2 .slide { background:#fffaf7; }
+#dots.t2 .dot-nav        { background:rgba(208,64,16,.22); }
+#dots.t2 .dot-nav.active { background:#d04010; }
+
+.s3 .hero  { background:linear-gradient(160deg,#e6fff0,#d4f9e4); }
+.s3 .body  { background:#f6fff9; }
+.s3 .foot  { background:#f6fff9; }
+.s3 .tag   { background:#d4f9e4; color:#0c7a3c; }
+.s3 h1     { color:#031a0c; }
+.s3 .sub   { color:#4a7a5c; }
+.s3 .section-head { color:#0a7a38; }
+.s3 .row   { background:#edfff4; color:#082010; border:1px solid rgba(14,160,72,.12); }
+.s3 .check-dot { background:#0e9048; }
+.s3 .check-dot svg { stroke:#fff; }
+.s3 .fine  { color:#7ab890; }
+.s3 .btn   { background:linear-gradient(135deg,#14a857,#0c7a3c); box-shadow:0 6px 20px rgba(14,160,72,.34); }
+.s3 .slide { background:#f6fff9; }
+#dots.t3 .dot-nav        { background:rgba(14,144,72,.22); }
+#dots.t3 .dot-nav.active { background:#0e9048; }
+
+.s4 .hero  { background:linear-gradient(160deg,#e6f3ff,#d8edff); }
+.s4 .body  { background:#f7fbff; }
+.s4 .foot  { background:#f7fbff; }
+.s4 .tag   { background:#d8edff; color:#0c4a96; }
+.s4 h1     { color:#030e1e; }
+.s4 .sub   { color:#4a6880; }
+.s4 .section-head { color:#1060c8; }
+.s4 .row   { color:#0a1e34; padding:10px 0; border-radius:0; border-bottom:1px solid #d4e8f8; }
+.s4 .row:last-child { border-bottom:none; }
+.s4 .check-dot { background:#dbeafe; border-radius:7px; width:22px; height:22px; }
+.s4 .check-dot svg { stroke:#2563eb; }
+.s4 .fine  { color:#8ab0c8; }
+.s4 .btn   { background:#0a0a18; }
+.s4 .slide { background:#f7fbff; }
+#dots.t4 .dot-nav        { background:rgba(37,99,235,.22); }
+#dots.t4 .dot-nav.active { background:#0a0a18; }
+</style>
+</head>
+<body>
+
+<canvas id="cc"></canvas>
+
+<div id="dots" class="t1">
+  <button class="dot-nav active" onclick="goTo(0)"></button>
+  <button class="dot-nav"        onclick="goTo(1)"></button>
+  <button class="dot-nav"        onclick="goTo(2)"></button>
+  <button class="dot-nav"        onclick="goTo(3)"></button>
+</div>
+
+<div id="slider">
+
+<!-- ══ SLIDE 1 · BEAR ══ -->
+<div class="slide s1">
+<div class="card s1">
+  <div class="hero">
+<svg viewBox="0 0 390 240" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="195" cy="124" r="82" fill="rgba(167,139,250,.13)"/>
+  <circle cx="195" cy="124" r="56" fill="rgba(167,139,250,.10)"/>
+  <g font-family="serif" font-size="20" fill="#a78bfa">
+    <text x="62" y="68">♪<animateTransform attributeName="transform" type="translate" values="0,0;-4,10;3,-5;0,0" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".5;.9;.5" dur="2.6s" repeatCount="indefinite"/></text>
+    <text x="310" y="58" font-size="17">♫<animateTransform attributeName="transform" type="translate" values="0,0;4,-9;-3,5;0,0" dur="3s" begin=".5s" repeatCount="indefinite"/></text>
+    <text x="336" y="162" font-size="15">♪<animateTransform attributeName="transform" type="translate" values="0,0;5,7;-3,-4;0,0" dur="2.2s" begin="1s" repeatCount="indefinite"/></text>
+    <text x="46" y="180" font-size="18">♩<animateTransform attributeName="transform" type="translate" values="0,0;-4,-7;3,5;0,0" dur="3.4s" begin=".3s" repeatCount="indefinite"/></text>
+  </g>
+  <g fill="#c4b0f0">
+    <path d="M80 106 L82 99 L84 106 L91 108 L84 110 L82 117 L80 110 L73 108Z" opacity=".7"><animateTransform attributeName="transform" type="rotate" from="0 82 108" to="360 82 108" dur="9s" repeatCount="indefinite"/><animate attributeName="opacity" values=".4;.85;.4" dur="3s" repeatCount="indefinite"/></path>
+    <path d="M305 104 L306.5 98 L308 104 L314 105.5 L308 107 L306.5 113 L305 107 L299 105.5Z" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 306.5 105.5" to="-360 306.5 105.5" dur="11s" repeatCount="indefinite"/></path>
+  </g>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0,0;0,-7;0,2;0,-4;0,0" dur="0.55s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <ellipse cx="195" cy="212" rx="34" ry="6" fill="rgba(124,77,219,.18)"><animate attributeName="rx" values="34;26;34" dur="0.55s" repeatCount="indefinite"/></ellipse>
+    <g transform-origin="185 200"><animateTransform attributeName="transform" type="rotate" values="0 185 200;18 185 200;-10 185 200;0 185 200" dur="0.55s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/><rect x="178" y="194" width="14" height="20" rx="7" fill="#7c4ddb"/><ellipse cx="183" cy="214" rx="10" ry="5" fill="#5b2db5"/></g>
+    <g transform-origin="205 200"><animateTransform attributeName="transform" type="rotate" values="0 205 200;-18 205 200;10 205 200;0 205 200" dur="0.55s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/><rect x="198" y="194" width="14" height="20" rx="7" fill="#7c4ddb"/><ellipse cx="207" cy="214" rx="10" ry="5" fill="#5b2db5"/></g>
+    <rect x="165" y="134" width="60" height="66" rx="24" fill="#a78bfa"/>
+    <ellipse cx="195" cy="166" rx="19" ry="20" fill="#c4b0f0"/>
+    <circle cx="226" cy="168" r="7" fill="#c4b0f0"/>
+    <g transform-origin="170 150"><animateTransform attributeName="transform" type="rotate" values="0 170 150;-36 170 150;14 170 150;0 170 150" dur="0.55s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/><rect x="142" y="144" width="30" height="15" rx="7" fill="#a78bfa"/><circle cx="138" cy="151" r="9" fill="#c4b0f0"/></g>
+    <g transform-origin="220 150"><animateTransform attributeName="transform" type="rotate" values="0 220 150;36 220 150;-14 220 150;0 220 150" dur="0.55s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/><rect x="218" y="144" width="30" height="15" rx="7" fill="#a78bfa"/><circle cx="252" cy="151" r="9" fill="#c4b0f0"/></g>
+    <circle cx="195" cy="114" r="32" fill="#a78bfa"/>
+    <circle cx="171" cy="90" r="12" fill="#a78bfa"/><circle cx="171" cy="90" r="6.5" fill="#c4b0f0"/>
+    <circle cx="219" cy="90" r="12" fill="#a78bfa"/><circle cx="219" cy="90" r="6.5" fill="#c4b0f0"/>
+    <circle cx="195" cy="118" r="15" fill="#c4b0f0"/>
+    <circle cx="188" cy="110" r="4" fill="#2a1a50"/><circle cx="202" cy="110" r="4" fill="#2a1a50"/>
+    <circle cx="189.5" cy="108.5" r="1.4" fill="white"/><circle cx="203.5" cy="108.5" r="1.4" fill="white"/>
+    <ellipse cx="195" cy="118" rx="4.5" ry="3" fill="#7c4ddb"/>
+    <path d="M188 124 Q195 130 202 124" fill="none" stroke="#7c4ddb" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="183" cy="120" rx="5.5" ry="3" fill="rgba(244,114,182,.35)"/>
+    <ellipse cx="207" cy="120" rx="5.5" ry="3" fill="rgba(244,114,182,.35)"/>
+    <rect x="182" y="80" width="26" height="9" rx="3.5" fill="#7c4ddb"/>
+    <rect x="186" y="70" width="18" height="11" rx="3" fill="#5b2db5"/>
+    <circle cx="195" cy="69" r="4.5" fill="#fcd34d"/>
+    <circle cx="187" cy="78" r="2.5" fill="#fcd34d" opacity=".7"/>
+    <circle cx="203" cy="78" r="2.5" fill="#fcd34d" opacity=".7"/>
+  </g>
+</svg>
+  </div>
+  <div class="body">
+    <div class="tag">Programa Piloto</div>
+    <h1>Únete al Programa Piloto para Creadores</h1>
+    <p class="sub">Acceso anticipado a las funciones de TikTok Shop: vídeos con compra y transmisiones en vivo.</p>
+    <div class="section-head">¡Cumples los requisitos!</div>
+    <div class="list">
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Sigues nuestras pautas de la comunidad</div>
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Cuenta de creador activa</div>
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Has publicado recientemente en TikTok</div>
+    </div>
+    <p class="fine">Al continuar, aceptas los Términos de uso y Política de privacidad. La aprobación está sujeta a verificación.</p>
+  </div>
+  <div class="foot"><button class="btn" onclick="fireConfetti(this)">Únete ahora</button></div>
+</div>
+</div>
+
+<!-- ══ SLIDE 2 · FLAMINGO ══ -->
+<div class="slide s2">
+<div class="card s2">
+  <div class="hero">
+<svg viewBox="0 0 390 240" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="195" cy="122" r="84" fill="rgba(255,160,120,.12)"/>
+  <g font-family="serif" fill="#f87171">
+    <text x="58" y="70" font-size="19">♫<animateTransform attributeName="transform" type="translate" values="0,0;-5,9;4,-5;0,0" dur="2.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".4;.85;.4" dur="2.8s" repeatCount="indefinite"/></text>
+    <text x="316" y="62" font-size="17">♪<animateTransform attributeName="transform" type="translate" values="0,0;5,-9;-3,4;0,0" dur="3.2s" begin=".6s" repeatCount="indefinite"/></text>
+    <text x="48" y="180" font-size="16">♩<animateTransform attributeName="transform" type="translate" values="0,0;-4,-6;3,5;0,0" dur="2.5s" begin=".2s" repeatCount="indefinite"/></text>
+    <text x="328" y="170" font-size="20">♬<animateTransform attributeName="transform" type="translate" values="0,0;5,7;-4,-4;0,0" dur="3.6s" begin="1s" repeatCount="indefinite"/></text>
+  </g>
+  <g fill="#fca5a5">
+    <path d="M78 112 L80 105 L82 112 L89 114 L82 116 L80 123 L78 116 L71 114Z" opacity=".65"><animateTransform attributeName="transform" type="rotate" from="0 80 114" to="360 80 114" dur="10s" repeatCount="indefinite"/><animate attributeName="opacity" values=".35;.8;.35" dur="3s" repeatCount="indefinite"/></path>
+    <path d="M308 106 L309.5 100 L311 106 L317 107.5 L311 109 L309.5 115 L308 109 L302 107.5Z" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 309.5 107.5" to="-360 309.5 107.5" dur="12s" repeatCount="indefinite"/></path>
+  </g>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0,0;0,-8;0,2;0,-5;0,0" dur="0.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <ellipse cx="195" cy="216" rx="26" ry="5.5" fill="rgba(220,80,30,.15)"><animate attributeName="rx" values="26;20;26" dur="0.6s" repeatCount="indefinite"/></ellipse>
+    <rect x="191" y="192" width="8" height="26" rx="4" fill="#fda4af"/>
+    <ellipse cx="195" cy="218" rx="13" ry="5" fill="#fb7185"/>
+    <ellipse cx="195" cy="162" rx="27" ry="34" fill="#fda4af"/>
+    <g transform-origin="168 160"><animateTransform attributeName="transform" type="rotate" values="0 168 160;-30 168 160;11 168 160;0 168 160" dur="0.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/><ellipse cx="156" cy="160" rx="20" ry="9" fill="#fb7185" transform="rotate(-14 156 160)"/></g>
+    <g transform-origin="222 160"><animateTransform attributeName="transform" type="rotate" values="0 222 160;30 222 160;-11 222 160;0 222 160" dur="0.6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/><ellipse cx="234" cy="160" rx="20" ry="9" fill="#fb7185" transform="rotate(14 234 160)"/></g>
+    <path d="M188 128 Q178 110 184 90 Q190 76 195 74" fill="none" stroke="#fda4af" stroke-width="17" stroke-linecap="round"/>
+    <path d="M188 128 Q178 110 184 90 Q190 76 195 74" fill="none" stroke="#fecdd3" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="197" cy="70" r="17" fill="#fda4af"/>
+    <path d="M210 72 Q219 77 213 83 Q207 85 204 81" fill="none" stroke="#f97316" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M210 72 Q219 77 213 83 Q207 85 204 81" fill="none" stroke="#fed7aa" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="204" cy="66" r="4.5" fill="#1a0800"/><circle cx="205.5" cy="64.5" r="1.4" fill="white"/>
+    <rect x="192" y="63" width="15" height="9" rx="4.5" fill="rgba(0,0,0,.6)"/>
+    <rect x="176" y="63" width="14" height="9" rx="4.5" fill="rgba(0,0,0,.6)"/>
+    <line x1="190" y1="67.5" x2="192" y2="67.5" stroke="rgba(0,0,0,.5)" stroke-width="1.8"/>
+    <circle cx="183" cy="66" r="1.8" fill="rgba(255,255,255,.5)"/>
+    <circle cx="199" cy="66" r="1.8" fill="rgba(255,255,255,.5)"/>
+    <ellipse cx="192" cy="74" rx="5.5" ry="2.8" fill="rgba(251,113,133,.5)"/>
+  </g>
+</svg>
+  </div>
+  <div class="body">
+    <div class="tag">Programa Piloto</div>
+    <h1>Únete al Programa Piloto para Creadores</h1>
+    <p class="sub">Acceso anticipado a las funciones de TikTok Shop: vídeos con compra y transmisiones en vivo.</p>
+    <div class="section-head">¡Cumples los requisitos!</div>
+    <div class="list">
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Sigues nuestras pautas de la comunidad</div>
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Cuenta de creador activa</div>
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Has publicado recientemente en TikTok</div>
+    </div>
+    <p class="fine">Al continuar, aceptas los Términos de uso y Política de privacidad. La aprobación está sujeta a verificación.</p>
+  </div>
+  <div class="foot"><button class="btn" onclick="fireConfetti(this)">Únete ahora</button></div>
+</div>
+</div>
+
+<!-- ══ SLIDE 3 · FROG ══ -->
+<div class="slide s3">
+<div class="card s3">
+  <div class="hero">
+<svg viewBox="0 0 390 240" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="195" cy="124" r="80" fill="rgba(52,211,153,.11)"/>
+  <g font-family="serif" fill="#34d399">
+    <text x="60" y="68" font-size="20">♫<animateTransform attributeName="transform" type="translate" values="0,0;-4,10;3,-5;0,0" dur="2.7s" repeatCount="indefinite"/><animate attributeName="opacity" values=".45;.9;.45" dur="2.7s" repeatCount="indefinite"/></text>
+    <text x="314" y="60" font-size="17">♪<animateTransform attributeName="transform" type="translate" values="0,0;5,-9;-3,5;0,0" dur="3.1s" begin=".5s" repeatCount="indefinite"/></text>
+    <text x="46" y="186" font-size="16">♩<animateTransform attributeName="transform" type="translate" values="0,0;-4,-7;3,6;0,0" dur="2.4s" begin=".2s" repeatCount="indefinite"/></text>
+    <text x="330" y="172" font-size="19">♬<animateTransform attributeName="transform" type="translate" values="0,0;5,8;-4,-4;0,0" dur="3.5s" begin="1.1s" repeatCount="indefinite"/></text>
+  </g>
+  <g fill="#6ee7b7">
+    <path d="M80 108 L82 101 L84 108 L91 110 L84 112 L82 119 L80 112 L73 110Z" opacity=".7"><animateTransform attributeName="transform" type="rotate" from="0 82 110" to="360 82 110" dur="9s" repeatCount="indefinite"/><animate attributeName="opacity" values=".35;.85;.35" dur="3s" repeatCount="indefinite"/></path>
+    <path d="M306 108 L307.5 102 L309 108 L315 109.5 L309 111 L307.5 117 L306 111 L300 109.5Z" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 307.5 109.5" to="-360 307.5 109.5" dur="12s" repeatCount="indefinite"/></path>
+  </g>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0,0;0,-8;0,2;0,-5;0,0" dur="0.5s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <ellipse cx="195" cy="218" rx="38" ry="6.5" fill="rgba(14,160,72,.15)"><animate attributeName="rx" values="38;28;38" dur="0.5s" repeatCount="indefinite"/></ellipse>
+    <g transform-origin="175 204"><animateTransform attributeName="transform" type="rotate" values="0 175 204;24 175 204;-9 175 204;0 175 204" dur="0.5s" repeatCount="indefinite"/><path d="M155 212 Q170 195 185 204" fill="none" stroke="#4ade80" stroke-width="13" stroke-linecap="round"/><ellipse cx="150" cy="214" rx="17" ry="6.5" fill="#4ade80"/></g>
+    <g transform-origin="215 204"><animateTransform attributeName="transform" type="rotate" values="0 215 204;-24 215 204;9 215 204;0 215 204" dur="0.5s" repeatCount="indefinite"/><path d="M235 212 Q220 195 205 204" fill="none" stroke="#4ade80" stroke-width="13" stroke-linecap="round"/><ellipse cx="240" cy="214" rx="17" ry="6.5" fill="#4ade80"/></g>
+    <ellipse cx="195" cy="174" rx="38" ry="36" fill="#4ade80"/>
+    <ellipse cx="195" cy="179" rx="24" ry="24" fill="#86efac"/>
+    <g transform-origin="162 164"><animateTransform attributeName="transform" type="rotate" values="0 162 164;-38 162 164;14 162 164;0 162 164" dur="0.5s" repeatCount="indefinite"/><path d="M140 158 Q155 154 162 164" fill="none" stroke="#4ade80" stroke-width="11" stroke-linecap="round"/><circle cx="136" cy="158" r="8" fill="#86efac"/></g>
+    <g transform-origin="228 164"><animateTransform attributeName="transform" type="rotate" values="0 228 164;38 228 164;-14 228 164;0 228 164" dur="0.5s" repeatCount="indefinite"/><path d="M250 158 Q235 154 228 164" fill="none" stroke="#4ade80" stroke-width="11" stroke-linecap="round"/><circle cx="254" cy="158" r="8" fill="#86efac"/></g>
+    <ellipse cx="195" cy="132" rx="34" ry="28" fill="#4ade80"/>
+    <circle cx="178" cy="118" r="12" fill="#4ade80"/><circle cx="212" cy="118" r="12" fill="#4ade80"/>
+    <circle cx="178" cy="118" r="8.5" fill="white"/><circle cx="212" cy="118" r="8.5" fill="white"/>
+    <circle cx="179" cy="118" r="5" fill="#1a3a0a"/><circle cx="213" cy="118" r="5" fill="#1a3a0a"/>
+    <circle cx="180.5" cy="116.5" r="1.6" fill="white"/><circle cx="214.5" cy="116.5" r="1.6" fill="white"/>
+    <path d="M174 142 Q195 155 216 142" fill="#166534"/>
+    <ellipse cx="195" cy="151" rx="9" ry="4.5" fill="#f87171"/>
+    <circle cx="180" cy="168" r="5.5" fill="rgba(134,239,172,.5)"/>
+    <circle cx="208" cy="173" r="4.5" fill="rgba(134,239,172,.5)"/>
+    <rect x="181" y="92" width="28" height="8" rx="3.5" fill="#16a34a"/>
+    <rect x="185" y="80" width="20" height="13" rx="3" fill="#15803d"/>
+    <circle cx="195" cy="79" r="4.5" fill="#fcd34d"/>
+    <circle cx="186" cy="89" r="2.5" fill="#fcd34d" opacity=".8"/>
+    <circle cx="204" cy="89" r="2.5" fill="#fcd34d" opacity=".8"/>
+  </g>
+</svg>
+  </div>
+  <div class="body">
+    <div class="tag">Programa Piloto</div>
+    <h1>Únete al Programa Piloto para Creadores</h1>
+    <p class="sub">Acceso anticipado a las funciones de TikTok Shop: vídeos con compra y transmisiones en vivo.</p>
+    <div class="section-head">¡Cumples los requisitos!</div>
+    <div class="list">
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Sigues nuestras pautas de la comunidad</div>
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Cuenta de creador activa</div>
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Has publicado recientemente en TikTok</div>
+    </div>
+    <p class="fine">Al continuar, aceptas los Términos de uso y Política de privacidad. La aprobación está sujeta a verificación.</p>
+  </div>
+  <div class="foot"><button class="btn" onclick="fireConfetti(this)">Únete ahora</button></div>
+</div>
+</div>
+
+<!-- ══ SLIDE 4 · DUCK ══ -->
+<div class="slide s4">
+<div class="card s4">
+  <div class="hero">
+<svg viewBox="0 0 390 240" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="195" cy="124" r="82" fill="rgba(96,165,250,.11)"/>
+  <g font-family="serif" fill="#60a5fa">
+    <text x="62" y="68" font-size="20">♫<animateTransform attributeName="transform" type="translate" values="0,0;-4,11;3,-5;0,0" dur="2.9s" repeatCount="indefinite"/><animate attributeName="opacity" values=".45;.9;.45" dur="2.9s" repeatCount="indefinite"/></text>
+    <text x="316" y="62" font-size="17">♪<animateTransform attributeName="transform" type="translate" values="0,0;5,-9;-4,4;0,0" dur="3.3s" begin=".6s" repeatCount="indefinite"/></text>
+    <text x="50" y="184" font-size="16">♩<animateTransform attributeName="transform" type="translate" values="0,0;-4,-6;3,5;0,0" dur="2.5s" begin=".3s" repeatCount="indefinite"/></text>
+    <text x="328" y="174" font-size="19">♬<animateTransform attributeName="transform" type="translate" values="0,0;5,7;-4,-4;0,0" dur="3.7s" begin="1.1s" repeatCount="indefinite"/></text>
+  </g>
+  <g fill="#93c5fd">
+    <path d="M80 110 L82 103 L84 110 L91 112 L84 114 L82 121 L80 114 L73 112Z" opacity=".7"><animateTransform attributeName="transform" type="rotate" from="0 82 112" to="360 82 112" dur="9s" repeatCount="indefinite"/><animate attributeName="opacity" values=".35;.85;.35" dur="3s" repeatCount="indefinite"/></path>
+    <path d="M306 110 L307.5 104 L309 110 L315 111.5 L309 113 L307.5 119 L306 113 L300 111.5Z" opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 307.5 111.5" to="-360 307.5 111.5" dur="11s" repeatCount="indefinite"/></path>
+  </g>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0,0;0,-8;0,2;0,-5;0,0" dur="0.52s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1"/>
+    <ellipse cx="195" cy="218" rx="32" ry="6" fill="rgba(37,99,235,.15)"><animate attributeName="rx" values="32;24;32" dur="0.52s" repeatCount="indefinite"/></ellipse>
+    <g transform-origin="183 206"><animateTransform attributeName="transform" type="rotate" values="0 183 206;19 183 206;-8 183 206;0 183 206" dur="0.52s" repeatCount="indefinite"/><rect x="174" y="200" width="12" height="17" rx="5" fill="#f97316"/><path d="M164 218 Q174 212 186 218 L186 222 Q174 226 164 222Z" fill="#fb923c"/></g>
+    <g transform-origin="207 206"><animateTransform attributeName="transform" type="rotate" values="0 207 206;-19 207 206;8 207 206;0 207 206" dur="0.52s" repeatCount="indefinite"/><rect x="203" y="200" width="12" height="17" rx="5" fill="#f97316"/><path d="M203 218 Q214 212 224 218 L224 222 Q214 226 203 222Z" fill="#fb923c"/></g>
+    <ellipse cx="195" cy="176" rx="36" ry="34" fill="#fde68a"/>
+    <ellipse cx="195" cy="182" rx="23" ry="23" fill="#fef9c3"/>
+    <g transform-origin="162 172"><animateTransform attributeName="transform" type="rotate" values="0 162 172;-33 162 172;11 162 172;0 162 172" dur="0.52s" repeatCount="indefinite"/><ellipse cx="152" cy="172" rx="19" ry="8.5" fill="#fbbf24" transform="rotate(-10 152 172)"/></g>
+    <g transform-origin="228 172"><animateTransform attributeName="transform" type="rotate" values="0 228 172;33 228 172;-11 228 172;0 228 172" dur="0.52s" repeatCount="indefinite"/><ellipse cx="238" cy="172" rx="19" ry="8.5" fill="#fbbf24" transform="rotate(10 238 172)"/></g>
+    <circle cx="195" cy="130" r="28" fill="#fde68a"/>
+    <ellipse cx="218" cy="132" rx="13" ry="7.5" fill="#f97316"/>
+    <ellipse cx="218" cy="130" rx="13" ry="4.5" fill="#fb923c"/>
+    <circle cx="199" cy="122" r="5.5" fill="#1e3a5f"/><circle cx="200.8" cy="120.5" r="1.8" fill="white"/>
+    <ellipse cx="192" cy="136" rx="6.5" ry="3.5" fill="rgba(251,146,60,.4)"/>
+    <path d="M169 130 Q167 115 180 111 Q195 107 210 111 Q223 115 221 130" fill="none" stroke="#1d4ed8" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="167" cy="131" r="6.5" fill="#1d4ed8"/><circle cx="223" cy="131" r="6.5" fill="#1d4ed8"/>
+    <circle cx="167" cy="131" r="3.8" fill="#3b82f6"/><circle cx="223" cy="131" r="3.8" fill="#3b82f6"/>
+    <circle cx="190" cy="107" r="3.8" fill="#fcd34d"/>
+    <circle cx="200" cy="104" r="2.8" fill="#fcd34d" opacity=".8"/>
+    <circle cx="210" cy="107" r="3.2" fill="#fcd34d" opacity=".7"/>
+  </g>
+</svg>
+  </div>
+  <div class="body">
+    <div class="tag">Programa Piloto</div>
+    <h1>Únete al Programa Piloto para Creadores</h1>
+    <p class="sub">Acceso anticipado a las funciones de TikTok Shop: vídeos con compra y transmisiones en vivo.</p>
+    <div class="section-head">¡Cumples los requisitos!</div>
+    <div class="list">
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Sigues nuestras pautas de la comunidad</div>
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Cuenta de creador activa</div>
+      <div class="row"><div class="check-dot"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>Has publicado recientemente en TikTok</div>
+    </div>
+    <p class="fine">Al continuar, aceptas los Términos de uso y Política de privacidad. La aprobación está sujeta a verificación.</p>
+  </div>
+  <div class="foot"><button class="btn" onclick="fireConfetti(this)">Únete ahora</button></div>
+</div>
+</div>
+
+</div><!-- /slider -->
+
+<script>
+/* ── navigation ── */
+let cur = 0;
+const slider = document.getElementById('slider');
+const dots   = document.getElementById('dots');
+const dotBtns = dots.querySelectorAll('.dot-nav');
+
+function goTo(i) {
+  cur = i;
+  slider.style.transform = `translateX(-${i * 25}%)`;
+  dotBtns.forEach((d, idx) => d.classList.toggle('active', idx === i));
+  dots.className = 't' + (i + 1);
+}
+
+/* swipe */
+let tx = 0;
+document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend',   e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) < 38) return;
+  if (dx < 0 && cur < 3) goTo(cur + 1);
+  if (dx > 0 && cur > 0) goTo(cur - 1);
+}, {passive:true});
+
+/* ── confetti ── */
+const cv  = document.getElementById('cc');
+const ctx = cv.getContext('2d');
+let parts = [], raf = null;
+
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+const COLS = ['#a78bfa','#7c4ddb','#fb7185','#fda4af','#4ade80',
+              '#34d399','#60a5fa','#fbbf24','#f472b6','#fcd34d'];
+
+function rnd(a,b){ return a + Math.random()*(b-a); }
+
+function burst(ox, oy) {
+  for (let i = 0; i < 110; i++) {
+    const a = rnd(0, Math.PI*2), sp = rnd(5,14);
+    const isRect = Math.random() < .55;
+    const sz = rnd(6,13);
+    parts.push({
+      x:ox, y:oy,
+      vx:Math.cos(a)*sp*rnd(.5,1.2),
+      vy:Math.sin(a)*sp*rnd(.5,1.1) - rnd(2,7),
+      w: isRect ? sz : sz*.5,
+      h: isRect ? sz*rnd(.35,.65) : sz*.5,
+      color: COLS[Math.random()*COLS.length|0],
+      rot: rnd(0, Math.PI*2), rv: rnd(-.22,.22),
+      alpha:1, shape: isRect?'r':'c',
+      g: rnd(.24,.48), drag: rnd(.968,.996)
+    });
+  }
+}
+
+function draw(p) {
+  ctx.save();
+  ctx.globalAlpha = p.alpha;
+  ctx.fillStyle = p.color;
+  ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+  if (p.shape === 'r') ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+  else { ctx.beginPath(); ctx.arc(0,0,p.w,0,Math.PI*2); ctx.fill(); }
+  ctx.restore();
+}
+
+function loop() {
+  ctx.clearRect(0,0,cv.width,cv.height);
+  parts = parts.filter(p => p.alpha > .02);
+  for (const p of parts) {
+    p.vy += p.g; p.vx *= p.drag; p.vy *= p.drag;
+    p.x += p.vx; p.y += p.vy;
+    p.rot += p.rv; p.alpha -= .012;
+    draw(p);
+  }
+  raf = parts.length ? requestAnimationFrame(loop) : null;
+}
+
+function fireConfetti(btn) {
+  btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+  const r = btn.getBoundingClientRect();
+  burst(r.left + r.width/2, r.top + r.height/2);
+  setTimeout(() => burst(cv.width/2, cv.height*.38), 140);
+  if (!raf) raf = requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
